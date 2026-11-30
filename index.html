@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b5cab">
+<title>SitePilot — survey-to-quote demo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<style>
+:root{--b:#0b5cab;--b2:#e8f1fb;--ink:#14202b;--mut:#5b6b7a;--ok:#1a7f4b;--warn:#a15c00;--bg:#f5f7fa}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--b);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;position:relative}
+header b{font-size:18px}header small{opacity:.8}
+main{max-width:760px;margin:0 auto;padding:12px}
+.card{background:#fff;border-radius:12px;padding:14px;margin:10px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+h2{font-size:16px;margin:0 0 10px;display:flex;gap:8px;align-items:center}
+h2 .n{background:var(--b);color:#fff;border-radius:50%;width:24px;height:24px;display:inline-grid;place-items:center;font-size:13px}
+label{display:block;font-size:13px;color:var(--mut);margin:6px 0 2px}
+input,select{width:100%;padding:9px;border:1px solid #cfd8e3;border-radius:8px;font:inherit;background:#fff}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+button{background:var(--b);color:#fff;border:0;border-radius:10px;padding:11px 14px;font:600 15px system-ui;cursor:pointer}
+button.sec{background:var(--b2);color:var(--b)}button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#stage{position:relative;width:100%;margin-top:8px}#stage canvas{width:100%;border-radius:10px;display:block;touch-action:manipulation}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;background:var(--b2);color:var(--b)}
+.pill.w{background:#fff3e0;color:var(--warn)}.pill.o{background:#e6f5ec;color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid #eef1f4;text-align:left}td.r,th.r{text-align:right}
+.mut{color:var(--mut);font-size:13px}.ass li{margin:3px 0}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.tools button{padding:7px 10px;font-size:13px}.tools button.on{outline:3px solid #ffb300}
+.tot{font-size:18px;font-weight:700}
+</style>
+</head>
+<body>
+<header><svg width="28" height="28" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#fff"/><path d="M14 22h36v12H14z" fill="#0b5cab"/><path d="M20 38c4 6 8 6 12 0s8-6 12 0" stroke="#0b5cab" stroke-width="4" fill="none"/></svg>
+<div><b>SitePilot</b> <small>survey → layout → takeoff → quote (demo)</small></div></header>
+<main>
+
+<section class="card">
+<h2><span class="n">1</span>Job & room</h2>
+<div class="g2">
+<div><label>Customer name</label><input id="cust" value="Mrs J. Taylor"></div>
+<div><label>Site address</label><input id="addr" value="14 Elm Road, Leeds LS6"></div>
+</div>
+<div class="g3">
+<div><label>Room length (m)</label><input id="rl" type="number" step="0.1" value="5.2"></div>
+<div><label>Room width (m)</label><input id="rw" type="number" step="0.1" value="4.0"></div>
+<div><label>Ceiling height (m)</label><input id="rh" type="number" step="0.1" value="2.5"></div>
+</div>
+<div class="g3">
+<div><label>Room use</label><select id="use"><option value="living">Living room</option><option value="bedroom">Bedroom</option><option value="office">Home office</option><option value="kitchen">Kitchen</option><option value="server">Comms/server</option></select></div>
+<div><label>Insulation</label><select id="ins"><option value="good">Good (post-2000)</option><option value="avg" selected>Average</option><option value="poor">Poor</option></select></div>
+<div><label>Sun / glazing</label><select id="sun"><option value="low">Low (N-facing)</option><option value="med">Medium</option><option value="high" selected>High (S/W, big glazing)</option></select></div>
+</div>
+<div class="g3">
+<div><label>Photographed wall width (m)</label><input id="ww" type="number" step="0.1" value="5.2"></div>
+<div><label>Floor level (0 = ground)</label><input id="fl" type="number" step="1" min="0" value="1"></div>
+<div><label>Outdoor unit</label><select id="odu"><option value="bracket">Wall bracket</option><option value="ground" selected>Ground stand</option><option value="flat">Flat roof</option></select></div>
+</div>
+<div class="g2"><div><label>Photographed wall is an external wall?</label><select id="ext"><option value="yes" selected>Yes — core hole behind/next to unit</option><option value="no">No — route to marked exit</option></select></div><div></div></div>
+</section>
+
+<section class="card">
+<h2><span class="n">2</span>Site photo</h2>
+<div class="row"><input id="file" type="file" accept="image/*" capture="environment" style="max-width:260px"><button class="sec" id="sample">Use sample photo</button></div>
+<div id="stage"><canvas id="cv" width="800" height="600"></canvas></div>
+<div class="tools" id="tools" hidden>
+<span class="mut">Correct the scan by tapping the photo:</span>
+<button class="sec" data-t="window">Mark window / heat source</button>
+<button class="sec" data-t="exit">Mark pipe exit (external wall)</button>
+<button class="sec" data-t="obst">Mark obstruction</button>
+<button class="sec" id="clear">Reset marks</button>
+</div>
+<p class="mut" id="scanNote"></p>
+<button id="analyse" disabled>Analyse photo & suggest layout</button>
+</section>
+
+<section class="card" id="resCard" hidden>
+<h2><span class="n">3</span>Recommendation</h2>
+<div id="rec"></div>
+<h3 style="font-size:14px;margin:12px 0 4px">Materials takeoff</h3>
+<table id="mat"></table>
+<h3 style="font-size:14px;margin:12px 0 4px">Assumptions & checks (shown on every job)</h3>
+<ul class="ass mut" id="ass"></ul>
+</section>
+
+<section class="card" id="quoteCard" hidden>
+<h2><span class="n">4</span>Quote</h2>
+<div class="g2">
+<div><label>Your company</label><input id="co" value="Northern Climate Services Ltd"></div>
+<div><label>Engineer</label><input id="eng" value="A. Engineer, F-Gas Cat. I"></div>
+</div>
+<div class="g3">
+<div><label>Labour rate (£/hr)</label><input id="lab" type="number" value="55"></div>
+<div><label>Materials mark-up %</label><input id="mk" type="number" value="20"></div>
+<div><label>VAT</label><select id="vat"><option value="0.2" selected>20%</option><option value="0">Not VAT-registered</option></select></div>
+</div>
+<table id="qt" style="margin-top:10px"></table>
+<p class="mut">Unit and material prices in this demo are illustrative placeholders, not supplier quotes; the production app uses the installer's own price list.</p>
+<div class="row" style="margin-top:10px"><button id="pdf">Download quote PDF</button><span class="mut" id="pdfNote"></span></div>
+</section>
+
+<p class="mut" style="text-align:center">Demo build by Rahul Solanki, P.Eng. Photo analysis here runs a transparent on-device heuristic (brightness/edge scan) behind a <code>VisionProvider</code> interface; in the real app that slot is a vision-model API call made from a server. Sizing and lengths are indicative and editable.</p>
+</main>
+
+<script src="vendor/jspdf.umd.min.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d');
+let img=null, marks={window:null,exit:null,obst:[]}, tool=null, scan=null, result=null;
+
+/* ---------- VisionProvider: the plug-in point for a real vision model ----------
+   analyse(imageData) must return {window:{x0,x1,y0,y1}|null, ceilingY, floorY, confidence, notes[]}
+   All coordinates are fractions of image width/height.                                   */
+const HeuristicVision={
+  name:'On-device heuristic (no AI model)',
+  async analyse(c){
+    const W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data;
+    const lum=(x,y)=>{const i=(y*W+x)*4;return .2126*d[i]+.7152*d[i+1]+.0722*d[i+2]};
+    const blue=(x,y)=>{const i=(y*W+x)*4;return d[i+2]-d[i]};
+    // 1) column score: bright + bluish pixels in upper 70% of frame ~ glazing/sky
+    const cols=new Float32Array(W);
+    for(let x=0;x<W;x+=2)for(let y=Math.floor(H*.1);y<H*.7;y+=3){if(lum(x,y)>205&&blue(x,y)>12)cols[x]++}
+    let best=0;for(let x=0;x<W;x++)best=Math.max(best,cols[x]);
+    let x0=-1,x1=-1;if(best>H*.08){for(let x=0;x<W;x++)if(cols[x]>best*.5){if(x0<0)x0=x;x1=x}}
+    let win=null;
+    if(x0>=0){let y0=-1,y1=-1;for(let y=0;y<H;y+=2){let n=0;for(let x=x0;x<=x1;x+=4)if(lum(x,y)>205&&blue(x,y)>12)n++;if(n>(x1-x0)/8*.5){if(y0<0)y0=y;y1=y}}
+      win={x0:x0/W,x1:x1/W,y0:y0/H,y1:y1/H}}
+    // 2) strongest horizontal edges: ceiling line near top, floor/skirting near bottom
+    const rowE=y=>{let s=0;for(let x=0;x<W;x+=4)s+=Math.abs(lum(x,y)-lum(x,y+2));return s};
+    let cY=0,cE=0;for(let y=2;y<H*.25;y++){const e=rowE(y);if(e>cE){cE=e;cY=y}}
+    let fY=H*.85,fE=0;for(let y=Math.floor(H*.6);y<H-3;y++){const e=rowE(y);if(e>fE){fE=e;fY=y}}
+    const notes=[];notes.push(win?'Bright/bluish region found: treated as window (solar gain, curtains).':'No window detected — mark one if present.');
+    notes.push('Ceiling line '+(cE>W*3?'detected':'weak — assumed at top of frame')+'; floor line at '+Math.round(fY/H*100)+'% of frame height.');
+    return{window:win,ceilingY:cE>W*3?cY/H:0.03,floorY:fY/H,confidence:win?0.6:0.35,notes};
+  }
+};
+/* Example of the production provider (not active in the demo — needs a backend, keys never live in the app):
+const ModelVision={name:'Vision model via /api/analyse',async analyse(c){
+  const r=await fetch('/api/analyse',{method:'POST',body:JSON.stringify({image:c.toDataURL('image/jpeg',.8)})});
+  return r.json(); // same schema as HeuristicVision
+}};*/
+let Vision=HeuristicVision;
+
+/* ---------- photo handling ---------- */
+function loadImg(src){const i=new Image();i.onload=()=>{img=i;const s=Math.min(1,1400/i.width);cv.width=Math.round(i.width*s);cv.height=Math.round(i.height*s);marks={window:null,exit:null,obst:[]};scan=null;result=null;draw();$('analyse').disabled=false;$('tools').hidden=false;$('scanNote').textContent='Photo loaded. Tap "Analyse" — or mark features first.'};i.src=src}
+$('file').onchange=e=>{const f=e.target.files[0];if(f){const r=new FileReader();r.onload=()=>loadImg(r.result);r.readAsDataURL(f)}};
+$('sample').onclick=()=>loadImg('sample-room.jpg');
+document.querySelectorAll('#tools [data-t]').forEach(b=>b.onclick=()=>{tool=tool===b.dataset.t?null:b.dataset.t;document.querySelectorAll('#tools [data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t===tool))});
+$('clear').onclick=()=>{marks={window:null,exit:null,obst:[]};draw();if(scan)run()};
+cv.addEventListener('click',e=>{if(!tool||!img)return;const r=cv.getBoundingClientRect();const fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
+  if(tool==='window')marks.window={x0:fx-.12,x1:fx+.12,y0:fy-.18,y1:fy+.18,manual:true};
+  if(tool==='exit')marks.exit={x:fx,y:fy};
+  if(tool==='obst')marks.obst.push({x:fx,y:fy});
+  draw();if(scan)run()});
+
+/* ---------- engineering rules ---------- */
+const WPM2={living:100,bedroom:80,office:120,kitchen:140,server:300};      // base cooling W/m², UK rule-of-thumb range
+const INS={good:.9,avg:1,poor:1.2},SUN={low:.9,med:1,high:1.2};
+const SIZES=[{kw:2.0,w:.75,liq:'1/4"',gas:'3/8"'},{kw:2.5,w:.80,liq:'1/4"',gas:'3/8"'},{kw:3.5,w:.85,liq:'1/4"',gas:'3/8"'},{kw:5.0,w:1.0,liq:'1/4"',gas:'1/2"'},{kw:7.1,w:1.1,liq:'3/8"',gas:'5/8"'}];
+const PRECHARGE_M=7.5, ADD_G_PER_M=20, MIN_RUN=3, MAX_RUN=25; // typical R32 split — check manufacturer data per model
+const PRICES={unit:{2.0:520,2.5:560,3.5:690,5.0:980,7.1:1350},pair:{'1/4"+3/8"':11,'1/4"+1/2"':13.5,'3/8"+5/8"':17},trunk:6.5,cond:1.2,cable:2.1,bracket:45,stand:55,pads:12,sleeve:8,isol:28,pump:85,sundries:35};
+
+function v(id){return parseFloat($(id).value)||0}
+function run(){
+  const W=cv.width,H=cv.height,L=v('rl'),Wd=v('rw'),Ht=v('rh'),ww=v('ww')||L,floor=Math.max(0,Math.round(v('fl')));
+  const pxm=W/ww;                                  // assumption: photo frames the full wall width
+  const ceil=scan.ceilingY*H;
+  const win=marks.window||scan.window;
+  const exitPt=marks.exit?{x:marks.exit.x*W,y:marks.exit.y*H}:null;
+  // sizing
+  const area=L*Wd, vol=area*Ht;
+  const loadW=area*WPM2[$('use').value]*INS[$('ins').value]*SUN[$('sun').value]*(Ht>2.7?Ht/2.5:1);
+  const size=SIZES.find(s=>s.kw*1000>=loadW*1.0)||SIZES[SIZES.length-1];
+  const uw=size.w*pxm, uh=.3*pxm, top=ceil+.15*pxm;            // 150 mm below ceiling
+  const side=.3*pxm;                                           // 300 mm side clearance
+  // candidate positions along the wall, scored
+  const external=$('ext').value==='yes';
+  const extX=exitPt?exitPt.x:(win? ((win.x0+win.x1)/2<.5? W-1: 0) : W-1); // internal wall default: wall end away from window
+  let best=null;
+  for(let x=side;x<=W-side-uw;x+=W/120){
+    const cxu=x+uw/2;let pen=0,why=[];
+    if(win){const wl=win.x0*W,wr=win.x1*W;if(x<wr&&x+uw>wl){pen+=4*pxm;why.push('over window')}}
+    marks.obst.forEach(o=>{if(Math.abs(o.x*W-cxu)<uw/2+.2*pxm)pen+=6*pxm});
+    const rn=(external&&!exitPt)?0:Math.abs((cxu>extX?x:x+uw)-extX);
+    const throwPen=(Math.abs(cxu-W/2)/W)*4*pxm;               // prefer throw along the room's long axis
+    const s=rn+pen+throwPen; if(!best||s<best.s)best={x,s,run:rn};
+  }
+  const unit={x:best.x,y:top,w:uw,h:uh};
+  const pipeSide=(external&&!exitPt)?((win&&(win.x0+win.x1)/2*W>unit.x+uw/2)?'left':'right'):((unit.x+uw/2>extX)?'left':'right');
+  const startX=pipeSide==='left'?unit.x:unit.x+uw;
+  const holeX=exitPt?exitPt.x:Math.min(W-2,Math.max(2,startX+(pipeSide==='left'?-.15*pxm:.15*pxm)));
+  const holeY=exitPt?exitPt.y:unit.y+uh*.8;
+  const horizIn=Math.abs(holeX-startX)/pxm + Math.max(0,(holeY-(unit.y+uh*.8))/pxm);
+  // outdoor geometry (stated assumptions)
+  const unitFFL=Ht-.15-.3;                                     // underside of indoor unit above finished floor
+  const storey=2.7, oduH={bracket:1.5,ground:.15,flat:0}[$('odu').value];
+  let vertOut= $('odu').value==='flat'? Math.max(0.5,(Ht-unitFFL)+.5) : floor*storey+unitFFL-oduH;
+  vertOut=Math.max(.3,vertOut);
+  const odDist= $('odu').value==='bracket'? .5 : 1.0;          // wall to ODU connection
+  const loop=.5;
+  let lineSet=Math.ceil((horizIn+.3+vertOut+odDist+loop)*2)/2;   // wall thickness 0.3 m, round up to 0.5 m
+  lineSet=Math.max(MIN_RUN,lineSet);
+  const extraR=Math.max(0,lineSet-PRECHARGE_M)*ADD_G_PER_M;
+  const pair=size.liq+'+'+size.gas;
+  const condGravity= $('odu').value!=='flat';
+  const cond=Math.ceil((horizIn+.3+ (condGravity?Math.min(vertOut,unitFFL+floor*storey):1.5)+.5)*2)/2;
+  const cable=Math.ceil(lineSet+1);
+  const trunk=Math.ceil((horizIn+vertOut)*2)/2;
+  const items=[
+    ['Split AC, '+size.kw.toFixed(1)+' kW (R32), wall-mounted',1,'ea',PRICES.unit[size.kw]],
+    ['Insulated copper line set '+pair,lineSet,'m',PRICES.pair[pair]],
+    ['Condensate hose 16 mm'+(condGravity?' (gravity fall)':''),cond,'m',PRICES.cond],
+    ...(condGravity?[]:[['Condensate pump',1,'ea',PRICES.pump]]),
+    ['Interconnect cable 4-core 1.5 mm²',cable,'m',PRICES.cable],
+    ['Trunking / line-set cover',trunk,'m',PRICES.trunk],
+    [$('odu').value==='bracket'?'Wall bracket, outdoor unit':'Ground stand / feet',1,'ea',$('odu').value==='bracket'?PRICES.bracket:PRICES.stand],
+    ['Anti-vibration pads (set)',1,'set',PRICES.pads],
+    ['Wall sleeve + 65 mm core hole seal',1,'ea',PRICES.sleeve],
+    ['Rotary isolator, outdoor',1,'ea',PRICES.isol],
+    ['Flare nuts, tape, fixings, sealant',1,'lot',PRICES.sundries],
+  ];
+  const hours=4+ (lineSet>5?(lineSet-5)*.25:0) + (floor>0&&$('odu').value!=='flat'?1.5:0) + (condGravity?0:1);
+  const warn=[];
+  if(lineSet>MAX_RUN)warn.push('Line set over typical max ('+MAX_RUN+' m) — check model limits.');
+  if(vertOut>15)warn.push('Height difference over 15 m — check model limits.');
+  if(floor>=1&&$('odu').value==='ground')warn.push('First floor + ground stand: allow access equipment / ladder work.');
+  if(win&&Math.abs((win.x0+win.x1)/2*W-(unit.x+uw/2))<uw)warn.push('Unit close to window — check curtain/pelmet clearance.');
+  if(!marks.exit)warn.push(external?'Core hole assumed through this external wall beside the unit — check outside for obstructions (drainpipes, windows below).':'Pipe exit not marked — assumed at wall end away from window. Tap to correct.');
+  result={size,loadW,area,vol,unit,pipeSide,hole:{x:holeX,y:holeY},startX,lineSet,extraR,pair,cond,cable,trunk,items,hours,warn,vertOut,horizIn,pxm,win};
+  draw();render();
+}
+
+/* ---------- drawing ---------- */
+function draw(){
+  if(!img){cx.fillStyle='#e9eef4';cx.fillRect(0,0,cv.width,cv.height);cx.fillStyle='#5b6b7a';cx.font='22px system-ui';cx.textAlign='center';cx.fillText('Take or upload a photo of the wall',cv.width/2,cv.height/2);return}
+  const W=cv.width,H=cv.height;cx.drawImage(img,0,0,W,H);
+  const win=marks.window||(scan&&scan.window);
+  if(win){cx.save();cx.strokeStyle='#ff9800';cx.setLineDash([10,6]);cx.lineWidth=3;cx.strokeRect(win.x0*W,win.y0*H,(win.x1-win.x0)*W,(win.y1-win.y0)*H);tag(win.x0*W+6,win.y0*H+24,marks.window?'window (marked)':'window (detected)','#ff9800');cx.restore()}
+  marks.obst.forEach(o=>{cx.fillStyle='rgba(200,0,0,.8)';cx.beginPath();cx.arc(o.x*W,o.y*H,10,0,7);cx.fill();tag(o.x*W+12,o.y*H,'obstruction','#c00')});
+  if(scan){cx.save();cx.strokeStyle='rgba(11,92,171,.5)';cx.setLineDash([4,6]);cx.beginPath();cx.moveTo(0,scan.ceilingY*H);cx.lineTo(W,scan.ceilingY*H);cx.stroke();cx.restore()}
+  if(result){const u=result.unit,p=result;
+    // indoor unit
+    cx.fillStyle='rgba(255,255,255,.95)';cx.strokeStyle='#0b5cab';cx.lineWidth=4;round(u.x,u.y,u.w,u.h,10);cx.fill();cx.stroke();
+    cx.fillStyle='#0b5cab';cx.fillRect(u.x+u.w*.08,u.y+u.h*.72,u.w*.84,u.h*.08);
+    tag(u.x,u.y+u.h+cv.width/48+70,p.size.kw.toFixed(1)+' kW indoor unit (proposed)','#0b5cab');
+    // airflow
+    cx.strokeStyle='rgba(0,150,220,.6)';cx.lineWidth=3;cx.setLineDash([]);for(let i=0;i<3;i++){cx.beginPath();const y0=u.y+u.h+12+i*18;cx.moveTo(u.x+u.w*.2,y0);cx.quadraticCurveTo(u.x+u.w*.5,y0+30,u.x+u.w*.8,y0);cx.stroke()}
+    // pipe route
+    cx.strokeStyle='#d32f2f';cx.lineWidth=6;cx.setLineDash([14,8]);cx.beginPath();const sy=u.y+u.h*.8;cx.moveTo(p.startX,sy);cx.lineTo(p.hole.x,sy);cx.lineTo(p.hole.x,p.hole.y);cx.stroke();cx.setLineDash([]);
+    cx.fillStyle='#d32f2f';cx.beginPath();cx.arc(p.hole.x,p.hole.y,11,0,7);cx.fill();
+    tag(p.hole.x-200,p.hole.y+cv.width/48+130,'core hole → outside, '+p.lineSet.toFixed(1)+' m line set','#d32f2f');
+    // clearance dims
+    cx.strokeStyle='#1a7f4b';cx.lineWidth=2;cx.beginPath();cx.moveTo(u.x+u.w+8,scan.ceilingY*H);cx.lineTo(u.x+u.w+8,u.y);cx.stroke();tag(u.x+u.w+14,(scan.ceilingY*H+u.y)/2+6,'≥150 mm','#1a7f4b');
+  }
+}
+function round(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+function tag(x,y,t,c){cx.save();cx.font='600 '+Math.max(14,cv.width/48)+'px system-ui';const m=cx.measureText(t).width;x=Math.max(6,Math.min(cv.width-m-8,x));y=Math.max(cv.width/48+4,y);cx.fillStyle='rgba(255,255,255,.9)';cx.fillRect(x-4,y-cv.width/55-2,m+8,cv.width/55+8);cx.fillStyle=c;cx.fillText(t,x,y);cx.restore()}
+
+/* ---------- output ---------- */
+const gbp=n=>'£'+n.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+function render(){
+  const r=result;$('resCard').hidden=false;$('quoteCard').hidden=false;
+  $('rec').innerHTML=`<p><span class="pill o">${r.size.kw.toFixed(1)} kW split</span> <span class="pill">Est. cooling load ${Math.round(r.loadW)} W · ${r.area.toFixed(1)} m²</span> <span class="pill">Line set ${r.lineSet.toFixed(1)} m (${r.pair})</span> <span class="pill">Scan confidence ${Math.round(scan.confidence*100)}%</span></p>
+  <p>Indoor unit high on the photographed wall, 150 mm below ceiling, ≥300 mm from corners, ${r.win?'kept clear of the window':'no window detected'}; pipes exit to the <b>${r.pipeSide}</b> and through the wall (${(r.horizIn).toFixed(1)} m inside run), then ${r.vertOut.toFixed(1)} m vertical outside to the ${$('odu').selectedOptions[0].text.toLowerCase()}.</p>
+  ${r.extraR>0?`<p><span class="pill w">Additional refrigerant ≈ ${r.extraR} g</span> (run exceeds ${PRECHARGE_M} m pre-charge)</p>`:''}
+  ${r.warn.map(w=>`<p><span class="pill w">Check</span> ${w}</p>`).join('')}`;
+  $('mat').innerHTML='<tr><th>Item</th><th class="r">Qty</th><th>Unit</th></tr>'+r.items.map(i=>`<tr><td>${i[0]}</td><td class="r">${+i[1].toFixed(1)}</td><td>${i[2]}</td></tr>`).join('');
+  $('ass').innerHTML=[
+    'Vision: '+Vision.name+'. '+scan.notes.join(' '),
+    'Scale: photo assumed to frame the full wall ('+v('ww')+' m) → '+r.pxm.toFixed(0)+' px/m. Inside run is only as good as this — confirm with a tape or laser.',
+    'Cooling load: area × '+WPM2[$('use').value]+' W/m² × insulation '+INS[$('ins').value]+' × solar '+SUN[$('sun').value]+'. Rule-of-thumb screening only; confirm with a room heat-load calculation and the manufacturer selection tool.',
+    'Pipe sizes, '+PRECHARGE_M+' m pre-charge and '+ADD_G_PER_M+' g/m top-up are typical R32 values; replace with the chosen model’s data.',
+    'Outside drop = floor level × 2.7 m storey + unit height − ODU height; +0.3 m wall, +'+(.5)+' m service loop, rounded up to 0.5 m.',
+    'Condensate: '+($('odu').value==='flat'?'no gravity route assumed → pump added.':'gravity fall to outside assumed; keep continuous fall.'),
+  ].map(t=>`<li>${t}</li>`).join('');
+  quote();
+}
+function quote(){const r=result;if(!r)return;const mk=1+v('mk')/100,lab=v('lab'),vat=parseFloat($('vat').value);
+  const lines=r.items.map(i=>({d:i[0],q:i[1],u:i[2],p:i[3]*mk,t:i[1]*i[3]*mk}));
+  lines.push({d:'Installation, pressure test, vacuum & commissioning',q:+r.hours.toFixed(1),u:'hr',p:lab,t:r.hours*lab});
+  const sub=lines.reduce((a,b)=>a+b.t,0),tax=sub*vat,tot=sub+tax;r.q={lines,sub,tax,tot,vat};
+  $('qt').innerHTML='<tr><th>Description</th><th class="r">Qty</th><th class="r">Total</th></tr>'+lines.map(l=>`<tr><td>${l.d}</td><td class="r">${+l.q.toFixed(1)} ${l.u}</td><td class="r">${gbp(l.t)}</td></tr>`).join('')+
+  `<tr><td colspan=2 class="r">Subtotal</td><td class="r">${gbp(sub)}</td></tr><tr><td colspan=2 class="r">VAT ${vat*100}%</td><td class="r">${gbp(tax)}</td></tr><tr><td colspan=2 class="r tot">Total</td><td class="r tot">${gbp(tot)}</td></tr>`}
+['lab','mk','vat'].forEach(i=>$(i).oninput=quote);
+['rl','rw','rh','use','ins','sun','ww','fl','odu','ext'].forEach(i=>$(i).oninput=()=>{if(scan)run()});
+
+$('analyse').onclick=async()=>{$('analyse').textContent='Analysing…';scan=await Vision.analyse(snapshot());$('analyse').textContent='Re-analyse';$('scanNote').textContent=scan.notes.join(' ');run();$('resCard').scrollIntoView({behavior:'smooth'})};
+function snapshot(){const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c}
+
+$('pdf').onclick=()=>{const r=result;if(!r)return;const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
+  const no='SP-'+new Date().toISOString().slice(2,10).replace(/-/g,'')+'-'+Math.floor(Math.random()*900+100);
+  doc.setFillColor(11,92,171);doc.rect(0,0,210,28,'F');doc.setTextColor(255);doc.setFontSize(18);doc.text($('co').value,14,13);doc.setFontSize(10);doc.text('Air-conditioning installation quote',14,21);doc.text('Quote '+no,196,13,{align:'right'});doc.text(new Date().toLocaleDateString('en-GB')+' · valid 30 days',196,21,{align:'right'});
+  doc.setTextColor(20);doc.setFontSize(11);doc.text('Customer: '+$('cust').value,14,38);doc.text('Site: '+$('addr').value,14,44);doc.text('Surveyed by: '+$('eng').value,14,50);
+  const vis=cv.toDataURL('image/jpeg',.85);const iw=90,ih=iw*cv.height/cv.width;doc.addImage(vis,'JPEG',14,56,iw,ih);
+  doc.setFontSize(10);const rx=110;let y=60;
+  [['Proposed system',r.size.kw.toFixed(1)+' kW wall-mounted split (R32)'],['Room',r.area.toFixed(1)+' m², '+$('use').selectedOptions[0].text],['Pipe route','Exit '+r.pipeSide+', '+r.lineSet.toFixed(1)+' m line set'],['Outdoor unit',$('odu').selectedOptions[0].text]].forEach(([k,val])=>{doc.setTextColor(90);doc.text(k,rx,y);doc.setTextColor(20);doc.text(doc.splitTextToSize(val,86),rx,y+5);y+=14});
+  y=Math.max(56+ih,y)+8;doc.setFillColor(232,241,251);doc.rect(14,y-5,182,8,'F');doc.setTextColor(11,92,171);doc.text('Description',16,y);doc.text('Qty',150,y,{align:'right'});doc.text('Total',194,y,{align:'right'});y+=8;doc.setTextColor(20);
+  r.q.lines.forEach(l=>{doc.text(doc.splitTextToSize(l.d,120),16,y);doc.text(+l.q.toFixed(1)+' '+l.u,150,y,{align:'right'});doc.text(gbp(l.t),194,y,{align:'right'});y+=6.5});
+  y+=3;doc.line(120,y-4,196,y-4);[['Subtotal',r.q.sub],['VAT '+r.q.vat*100+'%',r.q.tax],['Total',r.q.tot]].forEach(([k,n],i)=>{doc.setFontSize(i==2?13:10);doc.text(k,150,y,{align:'right'});doc.text(gbp(n),194,y,{align:'right'});y+=i==1?8:6});
+  doc.setFontSize(8.5);doc.setTextColor(90);doc.text(doc.splitTextToSize('Layout and quantities are based on a photo survey and the dimensions recorded on site; final positions are confirmed with the customer on installation day. Includes pressure test, vacuum, commissioning and F-Gas record. Excludes making good of decoration and any electrical upgrade found necessary. Generated with SitePilot (demo).',182),14,282-14);
+  doc.save('SitePilot-quote-'+no+'.pdf');$('pdfNote').textContent='Saved '+no+'.pdf'};
+draw();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body></html>
